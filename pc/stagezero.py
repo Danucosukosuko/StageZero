@@ -863,3 +863,5 @@ if __name__ == "__main__":
         sys.exit(main())
     except KeyboardInterrupt:
         sys.exit("\nLo dejo. Si la tablet estaba detenida, sigue arrancando ella sola.")
+    except BrokenPipeError:  # por ejemplo, con "| head"
+        os._exit(0)
