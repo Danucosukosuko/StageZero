@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingBottom="32dp"
+        android:paddingLeft="24dp"
+        android:paddingRight="24dp"
+        android:paddingTop="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/app_name"
+            android:textColor="@color/tenue"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/estado"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Mirando…"
+            android:textColor="@color/texto"
+            android:textSize="30sp" />
+
+        <TextView
+            android:id="@+id/detalle"
+            style="@style/Nota"
+            android:layout_marginTop="6dp" />
+
+        <TextView
+            android:id="@+id/aviso"
+            style="@style/Nota"
+            android:layout_marginTop="10dp"
+            android:textColor="@color/ambar"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/principal"
+            style="@style/Boton"
+            android:layout_marginTop="18dp"
+            android:background="@drawable/principal"
+            android:enabled="false"
+            android:text="Instalar"
+            android:textColor="@color/fondo" />
+
+        <LinearLayout
+            android:id="@+id/instalado"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <Button
+                android:id="@+id/reiniciar"
+                style="@style/Boton"
+                android:text="Reiniciar ahora" />
+
+            <CheckBox
+                android:id="@+id/siempre"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:minHeight="48dp"
+                android:text="Armar en todos los arranques, no solo en el próximo"
+                android:textColor="@color/texto" />
+
+            <TextView
+                style="@style/Titulo"
+                android:text="Hooks encendidos" />
+
+            <TextView
+                android:id="@+id/hooks"
+                style="@style/Nota" />
+
+            <Button
+                android:id="@+id/apagar"
+                style="@style/Boton"
+                android:text="Apagar todos los hooks"
+                android:visibility="gone" />
+
+            <TextView
+                style="@style/Titulo"
+                android:text="Ajustes del arranque" />
+
+            <TextView
+                android:id="@+id/espera_txt"
+                style="@style/Nota" />
+
+            <SeekBar
+                android:id="@+id/espera"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:max="27" />
+
+            <CheckBox
+                android:id="@+id/pantalla"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:minHeight="48dp"
+                android:text="Mostrar el log en la pantalla mientras está detenida"
+                android:textColor="@color/texto" />
+
+            <Button
+                android:id="@+id/giro"
+                style="@style/Boton" />
+
+            <TextView
+                style="@style/Titulo"
+                android:text="Último arranque armado" />
+
+            <TextView
+                android:id="@+id/log"
+                style="@style/Log" />
+
+            <Button
+                android:id="@+id/reinstalar"
+                style="@style/Boton"
+                android:layout_marginTop="28dp"
+                android:text="Reinstalar los scripts" />
+
+            <Button
+                android:id="@+id/desinstalar"
+                style="@style/Boton"
+                android:text="Quitar StageZero del arranque"
+                android:textColor="@color/rojo" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

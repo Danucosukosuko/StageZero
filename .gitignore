@@ -1,0 +1,6 @@
+build/
+__pycache__/
+*.jks
+*.apk
+*.idsig
+daemon/stagezerod
