@@ -42,6 +42,10 @@ def cambios(t):
     t.al_abrir("com.android.calculator2", "orden")        # al abrirse una app
     t.cada(60, "orden")                                   # cada tantos segundos
     print(t.shell("id"))                                  # shell de root
+    # atajos para cambios profundos (todos en memoria):
+    t.acerca_de(modelo="DeLorean", android="27.0")        # Ajustes > Acerca de
+    t.densidad(200)                                        # densidad de pantalla
+    t.zona_horaria("Asia/Tokyo")                          # el reloj salta
 ```
 
 - Ver los textos de una app: `python stagezero.py --textos com.android.settings wifi`
@@ -49,6 +53,28 @@ def cambios(t):
 - Consola con Android ya arrancado: `--vivo`.
 
 Los textos, las etiquetas y los ficheros solo se cambian con el arranque detenido. Las variables, también después. Estos hooks no interceptan métodos Java como Xposed.
+
+## Scripts .s0 (sin Python)
+
+Si no quieres escribir Python, usa un fichero `.s0`: una orden por línea. `python stagezero.py --nuevo demo.s0` crea un ejemplo. Lánzalo igual: `python stagezero.py -r demo.s0`. Tienes `ejemplos/demo.s0` y `ejemplos/fiesta.py`.
+
+```
+# comentarios con #
+variable ro.product.model Tablet de Pablo
+acerca modelo="Pablo DeLorean" android=27.0
+densidad 200
+zona Pacific/Auckland
+etiqueta com.android.settings Centro de mando
+texto com.android.settings "Acerca del dispositivo" "Tripas de la nave"
+texto framework "Apagar" "Hibernar"
+mantener debug.pablo 2027
+al_abrir com.android.calculator2 sleep 1; input text 42
+```
+
+## Lo que StageZero NO puede (sin más trabajo)
+
+- **La batería (%).** El fichero `/sys/.../capacity` es de solo lectura **en el driver del kernel**, no por permisos: ni root puede escribirlo (forzarlo llega a provocar un kernel panic). El porcentaje de verdad lo calcula el framework, que en esta ROM vive en `services.odex` (odexado). StageZero puede **tapar en memoria** un `services` parcheado (BIND), pero ese parche hay que construirlo contra **tu** ROM, no sirve el de otra. Es un proyecto aparte.
+- **Interceptar código Java** en vivo: para eso, Xposed/LSPosed.
 
 ## Red de seguridad
 

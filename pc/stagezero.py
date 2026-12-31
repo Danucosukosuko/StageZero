@@ -19,6 +19,7 @@ import json
 import os
 import re
 import runpy
+import shlex
 import shutil
 import socket
 import struct
@@ -457,6 +458,46 @@ class Tablet:
         """Escribe una vez en /proc, /sys o /dev."""
         self.orden("WRITE %s %s" % (ruta, valor))
 
+    # --- atajos para cambios profundos (todos en memoria, vuelven al reiniciar)
+    def acerca_de(self, modelo=None, fabricante=None, android=None, compilacion=None):
+        """Cambia lo que sale en Ajustes > Acerca del dispositivo (propiedades ro.*)."""
+        for clave, valor in (("ro.product.model", modelo), ("ro.product.manufacturer", fabricante),
+                             ("ro.build.version.release", android), ("ro.build.display.id", compilacion)):
+            if valor is not None:
+                self.variable(clave, valor)
+
+    def densidad(self, ppp):
+        """Cambia la densidad de pantalla: toda la interfaz se escala. 160 es lo normal; prueba 120 o 240."""
+        puesto = False
+        for k in ("qemu.sf.lcd_density", "ro.sf.lcd_density"):
+            try:
+                self.leer(k)
+            except ErrorTablet:
+                continue
+            self.variable(k, str(int(ppp)))
+            puesto = True
+        if not puesto:
+            self.variable("ro.sf.lcd_density", str(int(ppp)))
+
+    def zona_horaria(self, tz):
+        """Cambia la zona horaria, p. ej. 'Asia/Tokyo'. El reloj salta."""
+        self.variable("persist.sys.timezone", tz)
+
+    def bateria(self, pct):
+        """Fija el nivel de batería mientras StageZero mande. En el emulador se ve; en la
+        tablet real solo si el driver deja escribir el fichero."""
+        pct = str(max(0, min(100, int(pct))))
+        for p in ("/sys/class/power_supply/battery/capacity",
+                  "/sys/class/power_supply/Battery/capacity",
+                  "/sys/class/power_supply/bat/capacity"):
+            try:
+                self.leer(p)
+            except ErrorTablet:
+                continue
+            self.mantener(p, pct)
+            return p
+        raise ErrorTablet("no encuentro el fichero de la batería en /sys")
+
     # --- textos, etiquetas y ficheros
     def _apk(self, app):
         if app == "framework":
@@ -613,6 +654,120 @@ def siguen_encendidos(t):
     # Cada vez que se abra una app
     t.al_abrir("com.android.settings", "log -t StageZero 'han abierto Ajustes'")
 '''
+
+EJEMPLO_S0 = '''# Script de StageZero (.s0). Uso: python stagezero.py -r %s
+# Una orden por linea. Las lineas que empiezan por # son comentarios.
+# Todo se aplica con el arranque detenido y vuelve al reiniciar.
+
+# -- Propiedades del sistema, incluidas las ro.*
+variable ro.product.model Tablet de Pablo
+acerca modelo="Pablo DeLorean" fabricante="Industrias Candeleda" android=27.0
+
+# -- Pantalla y reloj
+densidad 200
+zona Pacific/Auckland
+
+# -- Textos y nombres de apps (con el arranque detenido)
+etiqueta com.android.settings Centro de mando
+texto com.android.settings "Acerca del dispositivo" "Tripas de la nave"
+texto framework "Apagar" "Hibernar"
+
+# -- Cosas que siguen vivas con Android ya arrancado
+mantener debug.pablo 2027
+al_abrir com.android.calculator2 sleep 1; input text 42
+# cada 10 log -t StageZero sigo-aqui
+# shell id
+'''
+
+
+# --------------------------------------------------- scripts .s0
+
+def _una_linea_s0(t, linea):
+    cmd, _, resto = linea.partition(" ")
+    cmd, resto = cmd.lower(), resto.strip()
+    if cmd == "variable":
+        n, _, v = resto.partition(" ")
+        t.variable(n, v.strip())
+    elif cmd == "mantener":
+        n, _, v = resto.partition(" ")
+        t.mantener(n, v.strip())
+    elif cmd == "escribir":
+        n, _, v = resto.partition(" ")
+        t.escribir(n, v.strip())
+    elif cmd == "densidad":
+        t.densidad(int(resto))
+    elif cmd == "bateria":
+        print("   batería:", t.bateria(int(resto)))
+    elif cmd in ("zona", "zona_horaria"):
+        t.zona_horaria(resto)
+    elif cmd == "etiqueta":
+        p, _, nuevo = resto.partition(" ")
+        t.etiqueta(p, nuevo.strip())
+    elif cmd == "mensaje":
+        t.mensaje(resto)
+    elif cmd == "acerca":
+        kw = {}
+        for par in shlex.split(resto):
+            k, _, v = par.partition("=")
+            if k not in ("modelo", "fabricante", "android", "compilacion"):
+                raise ErrorTablet("acerca: clave desconocida «%s»" % k)
+            kw[k] = v
+        t.acerca_de(**kw)
+    elif cmd == "texto":
+        args = shlex.split(resto)
+        if len(args) != 3:
+            raise ErrorTablet('texto: uso  texto APP "viejo" "nuevo"')
+        t.texto(*args)
+    elif cmd == "recurso":
+        args = shlex.split(resto)
+        if len(args) < 3:
+            raise ErrorTablet("recurso: uso  recurso APP nombre valor [idioma]")
+        t.recurso(args[0], args[1], args[2], args[3] if len(args) > 3 else None)
+    elif cmd == "archivo":
+        args = shlex.split(resto)
+        if len(args) != 2:
+            raise ErrorTablet("archivo: uso  archivo DESTINO fichero_local")
+        t.archivo(*args)
+    elif cmd == "shell":
+        print(t.shell(resto, comprobar=False), end="")
+    elif cmd == "al_arrancar":
+        t.al_arrancar(resto)
+    elif cmd == "al_cambiar":
+        n, _, orden = resto.partition(" ")
+        t.al_cambiar(n, orden.strip())
+    elif cmd == "al_abrir":
+        p, _, orden = resto.partition(" ")
+        t.al_abrir(p, orden.strip())
+    elif cmd == "cada":
+        seg, _, orden = resto.partition(" ")
+        t.cada(int(seg), orden.strip())
+    elif cmd == "arrancar":
+        pass  # el arranque se suelta solo al final
+    else:
+        raise ErrorTablet("orden desconocida: %s" % cmd)
+
+
+def cargar_s0(ruta):
+    """Convierte un fichero .s0 en un hook que ejecuta sus lineas una a una."""
+    with open(ruta, encoding="utf-8") as f:
+        lineas = f.read().splitlines()
+    nombre = os.path.basename(ruta)
+
+    @hook
+    def _s0(t, _lineas=lineas, _n=nombre):
+        for n, cruda in enumerate(_lineas, 1):
+            linea = cruda.strip()
+            if not linea or linea.startswith("#"):
+                continue
+            try:
+                _una_linea_s0(t, linea)
+                print("  ·", linea)
+            except Desconectada:
+                raise
+            except Exception as e:
+                print("  ✗ %s:%d  %s" % (_n, n, e))
+
+    _s0.__name__ = nombre
 
 
 # ------------------------------------------------------------- programa
@@ -789,7 +944,7 @@ def main():
         if hasattr(f, "reconfigure"):
             f.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("hooks", nargs="*", help="ficheros .py con tus hooks")
+    p.add_argument("hooks", nargs="*", help="ficheros .py (con @hook) o .s0 (una orden por linea)")
     p.add_argument("-r", "--reiniciar", action="store_true", help="reiniciar la tablet antes de esperar")
     p.add_argument("-s", "--serie", help="numero de serie, si hay varios dispositivos")
     p.add_argument("--nuevo", metavar="FICHERO")
@@ -802,16 +957,20 @@ def main():
     if a.nuevo:
         if os.path.exists(a.nuevo):
             sys.exit("%s ya existe; no lo piso." % a.nuevo)
+        plantilla = EJEMPLO_S0 if a.nuevo.endswith(".s0") else EJEMPLO
         with open(a.nuevo, "w", encoding="utf-8") as f:
-            f.write(EJEMPLO % os.path.basename(a.nuevo))
+            f.write(plantilla % os.path.basename(a.nuevo))
         print("Creado %s. Editalo y lanza: python stagezero.py -r %s" % (a.nuevo, a.nuevo))
         return 0
 
     sys.modules["stagezero"] = sys.modules[__name__]
     for f in a.hooks:
-        runpy.run_path(f)
+        if f.endswith(".s0"):
+            cargar_s0(f)
+        else:
+            runpy.run_path(f)
     if a.hooks and not _HOOKS:
-        sys.exit("Ahi no hay ninguna funcion con @hook.")
+        sys.exit("Ahi no hay nada que aplicar. En .py usa @hook; en .s0, una orden por linea.")
 
     adb = Adb(a.serie)
     if a.textos:
