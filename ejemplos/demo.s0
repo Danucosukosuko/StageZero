@@ -1,12 +1,10 @@
-# Demo potente de StageZero (.s0). Todo en memoria, vuelve al reiniciar.
-# Uso: python stagezero.py -r demo.s0
+# Demo de StageZero (.s0). Todo en memoria, vuelve al reiniciar.
+# python stagezero.py -r demo.s0
 
 # Propiedades del sistema, incluidas las ro.*
 variable ro.product.model Tablet de Pablo
 acerca modelo="Pablo DeLorean" fabricante="Industrias Candeleda" android=27.0
 
-# Pantalla y reloj
-densidad 200
 zona Pacific/Auckland
 
 # Textos y nombres de apps
@@ -17,3 +15,7 @@ texto framework "Apagar" "Hibernar"
 # Cosas que siguen vivas con Android ya arrancado
 mantener debug.pablo 2027
 al_abrir com.android.calculator2 sleep 1; input text 42
+
+# OJO: cambiar la densidad TUMBA TouchWiz (Samsung): su lanzador peta a una
+# densidad que no sea de su cubo. En AOSP/Lineage sí va. Descomenta bajo tu riesgo:
+# densidad 200

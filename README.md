@@ -80,6 +80,8 @@ al_abrir com.android.calculator2 sleep 1; input text 42
 - **La animación de arranque de Android** (la que sale mientras carga): **sí**. `animacion tu.zip` la pone. Si el sistema ya tiene `/system/media/bootanimation.zip`, lo tapa en memoria; si no, lo deja en `/data/local` solo para ese arranque y se borra al terminar. Ojo: Samsung de serie usa su propio formato `.qmg`, no el `bootanimation.zip` de AOSP; en stock puede que no lo coja, en una ROM tipo Lineage sí.
 - **El splash del bootloader** (el logo Samsung del principio): **no**. Vive por debajo de StageZero, antes del kernel. Eso solo se cambia flasheando la partición correspondiente.
 
+- **La densidad en Samsung (TouchWiz):** cambiar `densidad` tumba el lanzador de Samsung (peta a una densidad que no sea de su «cubo»). En AOSP/Lineage va bien. Déjala quieta en stock.
+
 ## Lo que StageZero NO puede (sin más trabajo)
 
 - **La batería (%).** El fichero `/sys/.../capacity` es de solo lectura **en el driver del kernel**, no por permisos: ni root puede escribirlo (forzarlo llega a provocar un kernel panic). El porcentaje de verdad lo calcula el framework, que en esta ROM vive en `services.odex` (odexado). StageZero puede **tapar en memoria** un `services` parcheado (BIND), pero ese parche hay que construirlo contra **tu** ROM, no sirve el de otra. Es un proyecto aparte.
