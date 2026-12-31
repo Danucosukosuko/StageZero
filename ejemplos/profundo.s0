@@ -1,0 +1,35 @@
+# profundo.s0 — reskin PROFUNDO con StageZero. Todo en memoria, vuelve al reiniciar.
+# Sin 'densidad' (eso tumba TouchWiz). python stagezero.py -r profundo.s0
+
+# --- Identidad completa de otro dispositivo (props ro.*, normalmente de solo lectura)
+variable ro.product.model Pablo DeLorean DMC-12
+variable ro.product.brand PabloOS
+variable ro.product.name pabloos
+variable ro.product.device delorean
+variable ro.product.manufacturer Candeleda
+variable ro.build.version.release 27.0
+variable ro.build.display.id PabloOS-2027-FLUX
+variable ro.build.fingerprint PabloOS/delorean/delorean:27.0/FLUX/pablo:user/release-keys
+variable ro.build.tags release-keys
+variable ro.build.type user
+variable ro.build.user pablo
+variable ro.build.host candeleda
+variable ro.bootloader DELOREAN88
+
+# --- Marca visual
+fondo logo.jpg
+etiqueta com.android.settings Centro de mando
+etiqueta com.android.calculator2 Condensador de fluzo
+texto framework "Apagar" "Hibernar"
+texto framework "Reiniciar" "Saltar al hiperespacio"
+
+# --- Ajuste del kernel (reversible): menos swappiness
+mantener /proc/sys/vm/swappiness 10
+# en tu tablet, para poner la CPU a tope (ruta de tu dispositivo):
+# mantener /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor performance
+
+# --- Cosas vivas con Android ya arrancado
+mantener debug.pablo 2027
+al_arrancar log -t PabloOS "arrancado a 88 mph"
+al_abrir com.android.calculator2 sleep 1; input text 88
+cada 30 log -t PabloOS "sigo aqui"
