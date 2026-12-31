@@ -1,0 +1,12 @@
+# hack.s0 — pone HACKEADO en el reloj de la barra de estado. NO toca el fondo.
+# python stagezero.py -r hack.s0
+# Nota: la hora grande del bloqueo y el % de batería NO se pueden desde .s0
+#       (los dibuja codigo: keyguard y BatteryService). Harian falta parches de codigo.
+
+recurso framework string/twelve_hour_time_format "'HACKEADO'"
+recurso framework string/twenty_four_hour_time_format "'HACKEADO'"
+
+# algun extra de marca (sin fondo):
+etiqueta com.android.settings Centro de mando
+texto framework "Apagar" "Hibernar"
+mantener debug.pablo 2027
