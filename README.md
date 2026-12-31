@@ -56,25 +56,35 @@ Los textos, las etiquetas y los ficheros solo se cambian con el arranque detenid
 
 ## Scripts .s0 (sin Python)
 
-Si no quieres escribir Python, usa un fichero `.s0`: una orden por línea. `python stagezero.py --nuevo demo.s0` crea un ejemplo. Lánzalo igual: `python stagezero.py -r demo.s0`. Tienes `ejemplos/demo.s0` y `ejemplos/fiesta.py`.
+Si no quieres escribir Python, usa un fichero `.s0`: una orden por línea. `python stagezero.py --nuevo demo.s0` crea un ejemplo. Lánzalo igual: `python stagezero.py -r demo.s0`. Las rutas de ficheros (imágenes, zip) se resuelven junto al propio `.s0`. Tienes `ejemplos/demo.s0`, `ejemplos/fiesta.py` y `ejemplos/pabloos.s0` (el reskin completo del vídeo).
 
 ```
 # comentarios con #
 variable ro.product.model Tablet de Pablo
-acerca modelo="Pablo DeLorean" android=27.0
+acerca modelo="Pablo DeLorean" fabricante="PabloOS" android=27.0 compilacion="PabloOS 2027"
 densidad 200
 zona Pacific/Auckland
 etiqueta com.android.settings Centro de mando
 texto com.android.settings "Acerca del dispositivo" "Tripas de la nave"
 texto framework "Apagar" "Hibernar"
+fondo logo.jpg                         # fondo de pantalla del sistema
+imagen framework intro_bg otra.png     # cualquier imagen dentro de un apk
+animacion bootanimation.zip            # animación de arranque de Android
+sonido /system/media/audio/ui/Lock.ogg clic.ogg
 mantener debug.pablo 2027
 al_abrir com.android.calculator2 sleep 1; input text 42
 ```
+
+## Los dos «logos de inicio»
+
+- **La animación de arranque de Android** (la que sale mientras carga): **sí**. `animacion tu.zip` la pone. Si el sistema ya tiene `/system/media/bootanimation.zip`, lo tapa en memoria; si no, lo deja en `/data/local` solo para ese arranque y se borra al terminar. Ojo: Samsung de serie usa su propio formato `.qmg`, no el `bootanimation.zip` de AOSP; en stock puede que no lo coja, en una ROM tipo Lineage sí.
+- **El splash del bootloader** (el logo Samsung del principio): **no**. Vive por debajo de StageZero, antes del kernel. Eso solo se cambia flasheando la partición correspondiente.
 
 ## Lo que StageZero NO puede (sin más trabajo)
 
 - **La batería (%).** El fichero `/sys/.../capacity` es de solo lectura **en el driver del kernel**, no por permisos: ni root puede escribirlo (forzarlo llega a provocar un kernel panic). El porcentaje de verdad lo calcula el framework, que en esta ROM vive en `services.odex` (odexado). StageZero puede **tapar en memoria** un `services` parcheado (BIND), pero ese parche hay que construirlo contra **tu** ROM, no sirve el de otra. Es un proyecto aparte.
 - **Interceptar código Java** en vivo: para eso, Xposed/LSPosed.
+- **El splash del bootloader y SELinux estricto en Androids nuevos:** StageZero arranca después de `init`, así que no llega ahí. (En tu 4.2, SELinux ni molesta.)
 
 ## Red de seguridad
 

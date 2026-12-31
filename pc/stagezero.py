@@ -375,11 +375,14 @@ def parchear_apk(apk, cambios):
     arsc, manif = leer_apk(apk, "resources.arsc", "AndroidManifest.xml")
     r = Recursos(arsc)
     antes = [(a, n, i) for a, n, i, _ in r.entradas()]
+    imagenes = []
     for clase, args in cambios:
         if clase == "texto":
             r.texto(*args)
         elif clase == "recurso":
             r.pon(*args)
+        elif clase == "imagen":
+            imagenes.append(args)  # (contiene, datos)
         else:
             refs = {v for t, v in etiquetas_manifiesto(manif) if t == 1 and v >> 24 != 1}
             if not refs:
@@ -390,6 +393,14 @@ def parchear_apk(apk, cambios):
     if [(a, n, i) for a, n, i, _ in Recursos(nuevo).entradas()] != antes:
         raise ErrorTablet("el parche ha descolocado los recursos; no lo uso")
     sal = rehacer_apk(apk, "resources.arsc", nuevo)
+    for contiene, datos in imagenes:
+        with zipfile.ZipFile(io.BytesIO(sal)) as z:
+            dianas = [n for n in z.namelist()
+                      if contiene in n and n.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))]
+        if not dianas:
+            raise ErrorTablet("no hay ninguna imagen con «%s» en la app" % contiene)
+        for n in dianas:
+            sal = rehacer_apk(sal, n, datos)
     with zipfile.ZipFile(io.BytesIO(sal)) as z, zipfile.ZipFile(io.BytesIO(apk)) as v:
         if z.testzip() or z.namelist() != v.namelist() or z.read("resources.arsc") != nuevo:
             raise ErrorTablet("el .apk parcheado no ha pasado la comprobacion; no lo uso")
@@ -533,6 +544,32 @@ class Tablet:
     def etiqueta(self, app, nuevo):
         """Cambia el nombre con el que sale la app en el lanzador."""
         self._apunta(app, ("etiqueta", (nuevo,)))
+
+    def imagen(self, app, contiene, fichero):
+        """Reemplaza dentro del .apk de una app cada imagen cuyo nombre contenga 'contiene'
+        (p. ej. 'default_wallpaper') por 'fichero' (ruta local)."""
+        with open(fichero, "rb") as f:
+            self._apunta(app, ("imagen", (contiene, f.read())))
+
+    def fondo(self, fichero):
+        """Cambia el fondo de pantalla del sistema (default_wallpaper de framework-res)."""
+        self.imagen("framework", "default_wallpaper", fichero)
+
+    def animacion_arranque(self, fichero_zip):
+        """Pone tu bootanimation.zip. Si el sistema ya tiene uno en /system/media, lo tapa en
+        memoria; si no, lo deja en /data/local solo para este arranque (se borra al terminar)."""
+        self._solo_congelada("la animacion de arranque")
+        with open(fichero_zip, "rb") as f:
+            datos = f.read()
+        try:
+            self.leer("/system/media/bootanimation.zip")
+            self.archivo("/system/media/bootanimation.zip", datos)
+            return "/system/media (en memoria)"
+        except ErrorTablet:
+            ruta = self.subir("bootanimation.zip", datos)
+            self.shell("cp %s /data/local/bootanimation.zip && chmod 644 /data/local/bootanimation.zip" % ruta)
+            self.al_arrancar("rm -f /data/local/bootanimation.zip")
+            return "/data/local (solo este arranque)"
 
     def archivo(self, destino, contenido):
         """Tapa un fichero existente con otro (ruta del PC o bytes) hasta el proximo reinicio."""
@@ -682,7 +719,9 @@ al_abrir com.android.calculator2 sleep 1; input text 42
 
 # --------------------------------------------------- scripts .s0
 
-def _una_linea_s0(t, linea):
+def _una_linea_s0(t, linea, base="."):
+    def loc(f):
+        return f if os.path.isabs(f) else os.path.join(base, f)
     cmd, _, resto = linea.partition(" ")
     cmd, resto = cmd.lower(), resto.strip()
     if cmd == "variable":
@@ -723,11 +762,26 @@ def _una_linea_s0(t, linea):
         if len(args) < 3:
             raise ErrorTablet("recurso: uso  recurso APP nombre valor [idioma]")
         t.recurso(args[0], args[1], args[2], args[3] if len(args) > 3 else None)
-    elif cmd == "archivo":
+    elif cmd in ("archivo", "sonido"):
         args = shlex.split(resto)
         if len(args) != 2:
-            raise ErrorTablet("archivo: uso  archivo DESTINO fichero_local")
-        t.archivo(*args)
+            raise ErrorTablet("%s: uso  %s DESTINO fichero_local" % (cmd, cmd))
+        t.archivo(args[0], loc(args[1]))
+    elif cmd == "fondo":
+        args = shlex.split(resto)
+        if len(args) != 1:
+            raise ErrorTablet("fondo: uso  fondo imagen_local")
+        t.fondo(loc(args[0]))
+    elif cmd == "imagen":
+        args = shlex.split(resto)
+        if len(args) != 3:
+            raise ErrorTablet("imagen: uso  imagen APP contiene imagen_local")
+        t.imagen(args[0], args[1], loc(args[2]))
+    elif cmd == "animacion":
+        args = shlex.split(resto)
+        if len(args) != 1:
+            raise ErrorTablet("animacion: uso  animacion bootanimation.zip")
+        print("   animación:", t.animacion_arranque(loc(args[0])))
     elif cmd == "shell":
         print(t.shell(resto, comprobar=False), end="")
     elif cmd == "al_arrancar":
@@ -748,19 +802,21 @@ def _una_linea_s0(t, linea):
 
 
 def cargar_s0(ruta):
-    """Convierte un fichero .s0 en un hook que ejecuta sus lineas una a una."""
+    """Convierte un fichero .s0 en un hook que ejecuta sus lineas una a una.
+    Las rutas de ficheros del script se resuelven junto al propio .s0."""
+    base = os.path.dirname(os.path.abspath(ruta))
     with open(ruta, encoding="utf-8") as f:
         lineas = f.read().splitlines()
     nombre = os.path.basename(ruta)
 
     @hook
-    def _s0(t, _lineas=lineas, _n=nombre):
+    def _s0(t, _lineas=lineas, _n=nombre, _base=base):
         for n, cruda in enumerate(_lineas, 1):
             linea = cruda.strip()
             if not linea or linea.startswith("#"):
                 continue
             try:
-                _una_linea_s0(t, linea)
+                _una_linea_s0(t, linea, _base)
                 print("  ·", linea)
             except Desconectada:
                 raise

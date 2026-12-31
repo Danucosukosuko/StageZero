@@ -1,0 +1,10 @@
+# PabloOS — reskin total con StageZero. Todo en memoria, vuelve al reiniciar.
+acerca modelo="Pablo DeLorean" fabricante="PabloOS" android=27.0 compilacion="PabloOS 2027"
+fondo logo.jpg
+animacion bootanimation.zip
+etiqueta com.android.settings Centro de mando
+texto com.android.settings "Acerca del dispositivo" "Tripas de la nave"
+texto framework "Apagar" "Hibernar"
+texto framework "Reiniciar" "Reencarnar"
+mantener debug.pablo 2027
+al_abrir com.android.calculator2 sleep 1; input text 42
