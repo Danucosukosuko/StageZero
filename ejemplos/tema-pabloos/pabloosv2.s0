@@ -1,0 +1,108 @@
+# ============================================================================
+#  PabloOS «Gredos neon» v2  —  reskin PROFUNDO para la SM-T110 con StageZero.
+#  Todo en memoria: un reinicio sin el PC deja la tablet como estaba.
+#
+#    python repo/pc/stagezero.py -r pabloosv2.s0
+#
+#  Esta es la version .s0 (sin Python) de tema-pabloos. Usa los mismos ficheros
+#  que genera la version .py: antes de lanzarla hay que construirlos una vez
+#  (ver README.md): tema.py -> sal/*.apk, sonidos.py -> sal/snd, anima.py ->
+#  sal/pabloos_giro.szv y sal/pabloanim, y las .ttf en fuentes/.
+#  Las rutas de ficheros se resuelven junto a este .s0.
+# ============================================================================
+
+mensaje PabloOS 2027.1 «Almanzor» — arrancando con StageZero
+
+# --- Identidad del sistema (Ajustes > Acerca de, y todo lo que lea build.prop)
+variable ro.product.model PabloOS Gredos
+variable ro.product.brand PabloOS
+variable ro.product.manufacturer Sierra de Gredos
+variable ro.product.name gredos
+variable ro.product.device almanzor
+variable ro.product.board gredos
+variable ro.build.display.id PabloOS 2027.1 Almanzor
+variable ro.build.description PabloOS 2027.1 - Gredos neon
+variable ro.build.flavor gredos-user
+variable ro.build.type user
+variable ro.build.tags release-keys
+variable ro.build.user pablo
+variable ro.build.host almanzor
+variable ro.build.id PABLOOS2027
+variable ro.bootloader ALMANZOR
+variable ro.build.version.incremental 20270101
+variable ro.build.fingerprint PabloOS/gredos/almanzor:2027.1/PABLOOS2027/20270101:user/release-keys
+
+# --- Interfaz: APKs recoloreados a ambar (llevan horneados textos y nombres de app)
+archivo /system/framework/framework-res.apk sal/framework-res.apk
+archivo /system/framework/twframework-res.apk sal/twframework-res.apk
+archivo /system/app/SystemUI.apk sal/SystemUI.apk
+archivo /system/app/SecLauncher3.apk sal/SecLauncher3.apk
+archivo /system/app/SecSettings.apk sal/SecSettings.apk
+archivo /system/app/SecContacts.apk sal/SecContacts.apk
+archivo /system/app/SecTabletCalculator2.apk sal/SecTabletCalculator2.apk
+archivo /system/app/SecTabletMyFiles.apk sal/SecTabletMyFiles.apk
+archivo /system/app/SecBrowser.apk sal/SecBrowser.apk
+archivo /system/app/SamsungCamera.apk sal/SamsungCamera.apk
+archivo /system/app/SecCalendar_Tablet.apk sal/SecCalendar_Tablet.apk
+archivo /system/app/SecTabletMusicPlayer_S1.apk sal/SecTabletMusicPlayer_S1.apk
+archivo /system/app/SecVideoList2.apk sal/SecVideoList2.apk
+archivo /system/app/SamsungIME.apk sal/SamsungIME.apk
+
+# --- Tipografia de todo el sistema (la familia Roboto; DroidSans es un enlace a Roboto-Regular)
+#     Pon tus .ttf en fuentes/. El ejemplo usa Segoe UI. Quita estas lineas si prefieres Roboto.
+archivo /system/fonts/Roboto-Regular.ttf fuentes/Regular.ttf
+archivo /system/fonts/Roboto-Bold.ttf fuentes/Bold.ttf
+archivo /system/fonts/Roboto-Italic.ttf fuentes/Italic.ttf
+archivo /system/fonts/Roboto-BoldItalic.ttf fuentes/BoldItalic.ttf
+
+# --- Fondo de escritorio (el de bloqueo ya va en framework-res). OJO: esto se QUEDA tras
+#     reiniciar (Android lo cachea en /data). Para quitarlo: su -c 'rm /data/system/users/0/wallpaper'
+subir fondo_escritorio.jpg sal/fondo_escritorio.jpg
+shell cp /dev/stagezero/f/fondo_escritorio.jpg /data/system/users/0/wallpaper; chmod 644 /data/system/users/0/wallpaper; chown system.system /data/system/users/0/wallpaper 2>/dev/null; true
+
+# --- Sonidos de interfaz (sintetizados, La menor)
+sonido /system/media/audio/ui/PowerOn.ogg sal/snd/PowerOn.ogg
+sonido /system/media/audio/ui/Lock.ogg sal/snd/Lock.ogg
+sonido /system/media/audio/ui/Unlock.ogg sal/snd/Unlock.ogg
+sonido /system/media/audio/ui/TW_Touch.ogg sal/snd/TW_Touch.ogg
+sonido /system/media/audio/ui/S_HW_Touch.ogg sal/snd/S_HW_Touch.ogg
+sonido /system/media/audio/ui/Effect_Tick.ogg sal/snd/Effect_Tick.ogg
+sonido /system/media/audio/ui/TW_Volume_control.ogg sal/snd/TW_Volume_control.ogg
+sonido /system/media/audio/ui/Charger_Connection.ogg sal/snd/Charger_Connection.ogg
+sonido /system/media/audio/ui/LowBattery.ogg sal/snd/LowBattery.ogg
+sonido /system/media/audio/ui/KeypressStandard.ogg sal/snd/KeypressStandard.ogg
+sonido /system/media/audio/ui/KeypressReturn.ogg sal/snd/KeypressReturn.ogg
+sonido /system/media/audio/ui/KeypressDelete.ogg sal/snd/KeypressDelete.ogg
+sonido /system/media/audio/ui/KeypressSpacebar.ogg sal/snd/KeypressSpacebar.ogg
+sonido /system/media/audio/ui/S_SIP_Backspace.ogg sal/snd/S_SIP_Backspace.ogg
+sonido /system/media/audio/ui/TW_SIP.ogg sal/snd/TW_SIP.ogg
+sonido /system/media/audio/ui/Highlight.ogg sal/snd/Highlight.ogg
+sonido /system/media/audio/ui/HoverPointer.ogg sal/snd/HoverPointer.ogg
+sonido /system/media/audio/ui/Dock.ogg sal/snd/Dock.ogg
+sonido /system/media/audio/ui/Undock.ogg sal/snd/Undock.ogg
+sonido /system/media/audio/ui/New_chat.ogg sal/snd/New_chat.ogg
+sonido /system/media/audio/ui/Sent_chat.ogg sal/snd/Sent_chat.ogg
+sonido /system/media/audio/ui/VideoRecord.ogg sal/snd/VideoRecord.ogg
+sonido /system/media/audio/ui/Shutter.ogg sal/snd/Shutter.ogg
+sonido /system/media/audio/ui/camera_click.ogg sal/snd/camera_click.ogg
+sonido /system/media/audio/ui/Camera_click_short.ogg sal/snd/Camera_click_short.ogg
+
+# --- Animacion de arranque: nuestro reproductor pinta directo en pantalla y lee el .szv.
+#     'subir' deja el .szv en /dev/stagezero/f/ (fichero NUEVO) y 'archivo' tapa el bootanimation.
+#     Usa pabloos_giro.szv (girado 180 para esta tablet); si tu panel NO esta invertido usa sal/pabloos.szv.
+subir pabloos.szv sal/pabloos_giro.szv
+archivo /system/bin/bootanimation sal/pabloanim
+
+# --- Ajuste de kernel reversible: menos swappiness (mas agil con poca RAM)
+mantener /proc/sys/vm/swappiness 10
+
+# --- Cosas vivas con Android ya arrancado
+al_arrancar rm -f /dev/stagezero/f/pabloos.szv
+al_arrancar setprop ctl.start powersnd
+al_arrancar log -t PabloOS "Arranque completado: PabloOS 2027.1 Almanzor"
+al_abrir com.sec.android.app.camera log -t PabloOS "modo Gredos: sonrie"
+cada 900 log -t PabloOS "PabloOS al mando"
+
+# El reloj de la tablet esta mal (pila). La version .py lo pone con la hora del PC;
+# desde .s0 no podemos leer la hora del PC, asi que ponla a mano si quieres:
+# shell date -s 20270101.120000

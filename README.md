@@ -56,7 +56,7 @@ Los textos, las etiquetas y los ficheros solo se cambian con el arranque detenid
 
 ## Scripts .s0 (sin Python)
 
-Si no quieres escribir Python, usa un fichero `.s0`: una orden por línea. `python stagezero.py --nuevo demo.s0` crea un ejemplo. Lánzalo igual: `python stagezero.py -r demo.s0`. Las rutas de ficheros (imágenes, zip) se resuelven junto al propio `.s0`. Tienes `ejemplos/demo.s0`, `ejemplos/fiesta.py` y `ejemplos/pabloos.s0` (el reskin completo del vídeo).
+Si no quieres escribir Python, usa un fichero `.s0`: una orden por línea. `python stagezero.py --nuevo demo.s0` crea un ejemplo. Lánzalo igual: `python stagezero.py -r demo.s0`. Las rutas de ficheros (imágenes, zip) se resuelven junto al propio `.s0`. Tienes `ejemplos/demo.s0`, `ejemplos/fiesta.py`, `ejemplos/pabloos.s0` (el reskin del vídeo) y `ejemplos/tema-pabloos/` (el reskin PROFUNDO «Gredos neon», en dos versiones: `pabloosv2.py` y `pabloosv2.s0`).
 
 ```
 # comentarios con #
@@ -71,6 +71,8 @@ fondo logo.jpg                         # fondo de pantalla del sistema
 imagen framework intro_bg otra.png     # cualquier imagen dentro de un apk
 animacion bootanimation.zip            # animación de arranque de Android
 sonido /system/media/audio/ui/Lock.ogg clic.ogg
+archivo /system/fonts/Roboto-Regular.ttf mi_fuente.ttf   # tapa cualquier fichero del sistema
+subir pabloos.szv animacion.szv        # sube un fichero NUEVO a /dev/stagezero/f/ (para un hook)
 mantener debug.pablo 2027
 al_abrir com.android.calculator2 sleep 1; input text 42
 ```
@@ -98,10 +100,11 @@ al_abrir com.android.calculator2 sleep 1; input text 42
 
 ## Qué se escribe en disco
 
-- `/data/local/stagezero/`: el demonio, sus ajustes y el último log.
-- Tres líneas en `/system/etc/install-recovery.sh`. Se respeta lo que ya hubiera.
+- `/system/bin/stagezerod`: el demonio. Va en `/system` y no en `/data` porque el kernel de Samsung (`sec_restrict_fork`/`sec_restrict_setuid`) prohíbe a un proceso root lanzar otros programas o bajar de UID si su ejecutable vive en `/data`; desde `/system/bin` sí puede, y así funcionan `t.shell`, `al_arrancar`, `al_abrir`, etc. En una ROM sin esa restricción daría igual dónde esté.
+- `/data/local/stagezero/`: una copia del demonio (la que lanza la app), sus ajustes y el último log.
+- Tres líneas en `/system/etc/install-recovery.sh`, que apuntan a `/system/bin/stagezerod`. Se respeta lo que ya hubiera.
 
-«Quitar StageZero del arranque» borra ambas cosas. Hazlo antes de desinstalar la app. Los parches viven en memoria y se van al reiniciar; lo que escribas tú en disco con `t.shell` se queda.
+«Quitar StageZero del arranque» borra las tres cosas. Hazlo antes de desinstalar la app. Los parches viven en memoria y se van al reiniciar; lo que escribas tú en disco con `t.shell` se queda.
 
 ## Compilar
 

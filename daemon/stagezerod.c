@@ -41,6 +41,7 @@
 #define PROTO     1
 #define BASE      "/data/local/stagezero"
 #define F_BIN     BASE "/stagezerod"
+#define SYS_BIN   "/system/bin/stagezerod"   /* el kernel de Samsung prohibe fork/exec a un root que viva en /data */
 #define F_ARMED   BASE "/armado"
 #define F_STRIKES BASE "/fallos"
 #define F_CONFIG  BASE "/config"
@@ -1550,17 +1551,18 @@ static int do_install(void)
         sl = e ? (int)(e - clean) + 1 : (int)strlen(clean);
         rest = clean + sl;
     }
-    int n = snprintf(out, sizeof out, "%.*s%s" MARK_A "\n[ -x " F_BIN " ] && " F_BIN " --boot &\n" MARK_B "\n%s",
+    int n = snprintf(out, sizeof out, "%.*s%s" MARK_A "\n[ -x " SYS_BIN " ] && " SYS_BIN " --boot &\n" MARK_B "\n%s",
                      sl, shebang, shebang[sl - 1] == '\n' ? "" : "\n", rest);
-    if (strcmp(out, cur)) {
-        if (system_rw(1)) return fail("montar /system para escribir");
-        int r = save_file(hook_path, out, n, 0755), e = errno;
-        if (!r) chown(hook_path, 0, 0);
-        sync();
-        system_rw(0);
-        errno = e;
-        if (r) return fail("escribir el gancho en /system");
-    }
+    /* El demonio tambien va a /system/bin: desde /data el kernel le prohibe lanzar procesos (sec_restrict_fork). */
+    if (system_rw(1)) return fail("montar /system para escribir");
+    int rbin = save_file(SYS_BIN, self, st.st_size, 0755), ebin = errno;
+    if (!rbin) chown(SYS_BIN, 0, 0);
+    int rhook = 0, ehook = 0;
+    if (strcmp(out, cur)) { rhook = save_file(hook_path, out, n, 0755); ehook = errno; if (!rhook) chown(hook_path, 0, 0); }
+    sync();
+    system_rw(0);
+    if (rbin) { errno = ebin; return fail("copiar el demonio a /system"); }
+    if (rhook) { errno = ehook; return fail("escribir el gancho en /system"); }
     free(clean);
     sync_base();
     puts("ok=instalado");
@@ -1582,6 +1584,7 @@ static int do_uninstall(void)
         errno = e;
         if (r) return fail("quitar el gancho de /system");
     }
+    if (!access(SYS_BIN, F_OK) && !system_rw(1)) { unlink(SYS_BIN); sync(); system_rw(0); }
     const char *f[] = { F_BIN, F_STRIKES, F_CONFIG, F_LOG, F_ORIG, F_CREATED };
     for (size_t i = 0; i < sizeof f / sizeof *f; i++) unlink(f[i]);
     rmdir(BASE);

@@ -709,6 +709,11 @@ etiqueta com.android.settings Centro de mando
 texto com.android.settings "Acerca del dispositivo" "Tripas de la nave"
 texto framework "Apagar" "Hibernar"
 
+# -- Ficheros del sistema tapados en memoria (imagenes, fuentes, sonidos, binarios)
+# archivo /system/fonts/Roboto-Regular.ttf mi_fuente.ttf
+# sonido /system/media/audio/ui/Lock.ogg mi_sonido.ogg
+# subir pabloos.szv mi_animacion.szv   # sube un fichero NUEVO a /dev/stagezero/f/ para que lo lea un hook
+
 # -- Cosas que siguen vivas con Android ya arrancado
 mantener debug.pablo 2027
 al_abrir com.android.calculator2 sleep 1; input text 42
@@ -767,6 +772,12 @@ def _una_linea_s0(t, linea, base="."):
         if len(args) != 2:
             raise ErrorTablet("%s: uso  %s DESTINO fichero_local" % (cmd, cmd))
         t.archivo(args[0], loc(args[1]))
+    elif cmd == "subir":
+        args = shlex.split(resto)
+        if len(args) != 2:
+            raise ErrorTablet("subir: uso  subir NOMBRE fichero_local")
+        with open(loc(args[1]), "rb") as f:
+            print("   subido a", t.subir(args[0], f.read()))
     elif cmd == "fondo":
         args = shlex.split(resto)
         if len(args) != 1:

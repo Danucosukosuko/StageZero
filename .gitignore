@@ -4,3 +4,9 @@ __pycache__/
 *.apk
 *.idsig
 daemon/stagezerod
+# assets del tema que se generan/son de terceros: no se suben
+*.szv
+*.ogg
+*.ttf
+sal/
+orig/

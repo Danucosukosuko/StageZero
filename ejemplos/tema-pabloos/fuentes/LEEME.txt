@@ -1,0 +1,6 @@
+Pon aqui las .ttf para cambiar la tipografia del sistema, con estos nombres:
+  Regular.ttf  Bold.ttf  Italic.ttf  BoldItalic.ttf
+El tema del ejemplo usa Segoe UI: en Windows copia de C:\Windows\Fonts
+  segoeui.ttf -> Regular.ttf, segoeuib.ttf -> Bold.ttf,
+  segoeuii.ttf -> Italic.ttf, segoeuiz.ttf -> BoldItalic.ttf
+No se incluyen por licencia. Si faltan, el tema deja la fuente original.
